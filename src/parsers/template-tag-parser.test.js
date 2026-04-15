@@ -132,3 +132,58 @@ describe('Template Tag Parsing Functions', () => {
     expect(typeof parseRef).toBe('function');
   });
 });
+// ---------------------------------------------------------------------------
+// sanitizeTermId — leading punctuation stripping (issue #265)
+// ---------------------------------------------------------------------------
+describe('sanitizeTermId — leading punctuation stripping', () => {
+  const { utils } = require('../utils/regex-patterns');
+
+  test('strips a leading dot from a period-prefixed alias', () => {
+    expect(utils.sanitizeTermId('.-indexed-signature')).toBe('indexed-signature');
+  });
+
+  test('strips multiple leading dots', () => {
+    expect(utils.sanitizeTermId('...term')).toBe('term');
+  });
+
+  test('still replaces parens and slashes with hyphens', () => {
+    // sanitizeTermId is called after whitespace has already been normalised to hyphens
+    expect(utils.sanitizeTermId('authentic-chained-data-container-(acdc)')).toBe(
+      'authentic-chained-data-container-acdc'
+    );
+    expect(utils.sanitizeTermId('term/with/slashes')).toBe('term-with-slashes');
+  });
+
+  test('still strips leading and trailing hyphens', () => {
+    expect(utils.sanitizeTermId('-leading')).toBe('leading');
+    expect(utils.sanitizeTermId('trailing-')).toBe('trailing');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// processXTrefObject — warns when alias starts with non-alphanumeric char
+// ---------------------------------------------------------------------------
+describe('processXTrefObject — warns on non-alphanumeric alias prefix', () => {
+  const { processXTrefObject } = require('./template-tag-parser');
+  const Logger = require('../utils/logger');
+
+  beforeEach(() => {
+    jest.spyOn(Logger, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  test('emits a warning when a tref alias starts with a period', () => {
+    processXTrefObject('[[tref: keri1, indexed-signature, . Indexed signature]]');
+    expect(Logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('. Indexed signature')
+    );
+  });
+
+  test('does not warn when all aliases are clean', () => {
+    processXTrefObject('[[tref: keri1, indexed-signature, Indexed Signature]]');
+    expect(Logger.warn).not.toHaveBeenCalled();
+  });
+});

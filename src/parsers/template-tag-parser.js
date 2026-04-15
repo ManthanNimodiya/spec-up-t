@@ -293,6 +293,18 @@ function processXTrefObject(xtref) {
   // Collect all aliases from parts after the term (index 1), trim and filter empties
   const allAliases = parts.slice(2).map(p => p.trim()).filter(Boolean);
 
+  // Warn authors when an alias starts with a non-alphanumeric character (e.g. ". Indexed signature"
+  // from a stray period after a comma). Such aliases survive into the generated anchor ID and
+  // produce invalid CSS selectors like #term:.-indexed-signature that break in-page navigation.
+  allAliases.forEach(alias => {
+    if (/^[^a-z0-9]/i.test(alias)) {
+      Logger.warn(
+        `Alias "${alias}" for term "${parts[1] ? parts[1].trim() : ''}" starts with a non-alphanumeric character. ` +
+        `This is likely a typo (e.g. a stray punctuation mark). The leading character will be stripped from the generated anchor ID.`
+      );
+    }
+  });
+
   // Initialize both tref and xref alias arrays
   xtrefObject.trefAliases = [];
   xtrefObject.xrefAliases = [];

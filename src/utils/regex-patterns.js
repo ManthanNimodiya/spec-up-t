@@ -471,23 +471,28 @@ const utils = {
   /**
    * Sanitizes a string for use as a valid CSS selector ID
    * Removes special characters that would break querySelector while preserving readability
-   * 
+   *
    * Keeps: letters, numbers, hyphens, underscores, colons
    * Removes: parentheses, brackets, slashes, and other special characters
-   * 
+   * Strips any leading or trailing non-alphanumeric characters (e.g. a leading dot in
+   * ".-indexed-signature" would produce an invalid CSS selector and broken anchor link)
+   *
    * @param {string} str - String to sanitize
    * @returns {string} Sanitized string safe for use in CSS selectors
-   * 
+   *
    * Example:
-   * sanitizeTermId("authentic chained data container (ACDC)") 
+   * sanitizeTermId("authentic chained data container (ACDC)")
    *   → "authentic-chained-data-container-acdc"
    * sanitizeTermId("term/with/slashes") → "term-with-slashes"
+   * sanitizeTermId(".-indexed-signature") → "indexed-signature"
+   * sanitizeTermId("...term") → "term"
    */
   sanitizeTermId: function(str) {
     return str
       .replace(/[()[\]{}\/\\]/g, '-')  // Replace special chars with hyphens
       .replace(/-+/g, '-')              // Collapse multiple hyphens into one
-      .replace(/^-|-$/g, '');           // Remove leading/trailing hyphens
+      .replace(/^[^a-z0-9]+/i, '')     // Strip leading non-alphanumeric chars (e.g. dots, hyphens)
+      .replace(/[^a-z0-9]+$/i, '');    // Strip trailing non-alphanumeric chars
   }
 };
 
